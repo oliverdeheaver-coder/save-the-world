@@ -93,6 +93,7 @@ body.touch #ammo{bottom:84px}
       <b>Space</b><span>Jump</span><b>Shift</b><span>Sprint</span><b>R</b><span>Reload</span><b>Right-click</b><span>Scope (once you buy it)</span><b>Q</b><span>Swap laser / special bullets</span><b>1-5 / Wheel</b><span>Change weapon</span><b>Esc</b><span>Pause</span>
     </div>
     <p style="font-size:14px;color:#5b6b82">Headshots do double damage. Every third wave a giant boss bot turns up. Earn coins for every kill and spend them at the upgrade shop after each wave. On a phone: left thumb moves, right thumb aims.</p>
+    <p style="font-size:14px;color:#5b6b82"><b>Controller:</b> left stick move (click to sprint), right stick aim, RT shoot, LT scope, A jump, X reload, Y or RB change weapon, LB laser/special, Start pause. In menus use the D-pad and A.</p>
   </div>
 </div>
 <div class="screen" id="pause" style="display:none">
@@ -107,7 +108,8 @@ body.touch #ammo{bottom:84px}
 .item:hover:not(:disabled){background:#dff0ff}
 .item:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #cfd8e3}
 .item:disabled{opacity:.5;cursor:default}
-.item:focus-visible{outline:3px solid #1d8cf8}
+.item:focus-visible,.item.pad{outline:3px solid #1d8cf8;outline-offset:2px}
+.btn.pad{outline:4px solid var(--y);outline-offset:4px}
 .item b{font-size:17px}.item small{display:block;color:#5b6b82;font-weight:700;margin:2px 0 6px}
 .cost{float:right;font-weight:900;color:#b07a00}
 .pips i{display:inline-block;width:16px;height:8px;border-radius:3px;background:#cfd8e3;margin-right:3px}
@@ -767,23 +769,23 @@ function updatePlayer(dt) {
   if (keys.KeyS || keys.ArrowDown) f -= 1;
   if (keys.KeyD || keys.ArrowRight) s += 1;
   if (keys.KeyA || keys.ArrowLeft) s -= 1;
-  f += -joy.y; s += joy.x;
+  f += -joy.y - pad.y; s += joy.x + pad.x;
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
-  const sp = ((keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.95) ? 9 : 6) * P.spd;
+  const sp = ((keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.95 || pad.sprint) ? 9 : 6) * P.spd;
   const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
   const vx = (-sy * f + cy * s) * sp, vz = (-cy * f - sy * s) * sp;
   const ox = P.pos.x, oz = P.pos.z;
   P.pos.x += vx * dt; P.pos.z += vz * dt;
   collide(P.pos, PR, P.pos.y, true);
   P.speed = Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt;
-  if ((keys.Space || keys.jump) && P.ground) { P.vy = 10; P.ground = false; }
+  if ((keys.Space || keys.jump || pad.jump) && P.ground) { P.vy = 10; P.ground = false; }
   P.vy -= GRAV * dt; P.pos.y += P.vy * dt;
   const g = groundAt(P.pos.x, P.pos.z, P.pos.y);
   if (P.pos.y <= g) { P.pos.y = g; P.vy = 0; P.ground = true; } else P.ground = false;
 
   P.fireT -= dt;
   if (P.reloading) { P.reloadT -= dt; if (P.reloadT <= 0) { P.reloading = false; P.ammo = GUN.mag; updateHud(); } }
-  if (firing) shoot();
+  if (firing || pad.fire) shoot();
   if (time - P.lastHurt > P.regenDelay && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + P.regen * dt); updateHud(); }
 
   camera.position.set(P.pos.x, P.pos.y + EYE, P.pos.z);
@@ -1219,11 +1221,70 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+// ---------- game controller ----------
+const pad = { x: 0, y: 0, fire: false, jump: false, sprint: false };
+let padBlockA = false, padPrev = [], padFocus = null, padScreen = null, padRepeat = 0, padScoped = false;
+function activeScreen() { return ['menu', 'pause', 'over', 'shop'].find(id => getComputedStyle($(id)).display !== 'none') || null; }
+function padButtons(id) { return [...$(id).querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent !== null); }
+function setPadFocus(b) {
+  document.querySelectorAll('.pad').forEach(x => x.classList.remove('pad'));
+  padFocus = b; if (!b) return;
+  b.classList.add('pad'); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function pollPad(dt) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null; for (const p of list) if (p && p.connected) { gp = p; break; }
+  Object.assign(pad, { x: 0, y: 0, fire: false, jump: false, sprint: false });
+  if (!gp) { padPrev = []; return; }
+  const down = i => !!gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5);
+  const hit = i => down(i) && !padPrev[i];
+  const dz = v => Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82;
+  const lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+  const scr = activeScreen();
+  if (scr) {
+    // menus: D-pad / left stick to move, A to press, B to leave the shop, Start to resume
+    const btns = padButtons(scr);
+    if (scr !== padScreen || !btns.includes(padFocus)) {
+      padScreen = scr;
+      setPadFocus(scr === 'menu' ? $('playBtn') : scr === 'pause' ? $('resumeBtn') : scr === 'over' ? $('againBtn') : btns[0]);
+    }
+    padRepeat -= dt;
+    let dir = 0;
+    if (hit(12) || hit(14)) dir = -1; else if (hit(13) || hit(15)) dir = 1;
+    else if (Math.abs(ly) > 0.6 || Math.abs(lx) > 0.6) { if (padRepeat <= 0) { dir = (ly || lx) > 0 ? 1 : -1; padRepeat = 0.25; } }
+    else padRepeat = 0;
+    if (dir && btns.length) setPadFocus(btns[(btns.indexOf(padFocus) + dir + btns.length) % btns.length]);
+    if (hit(0) && padFocus) { const b = padFocus; padScreen = null; padBlockA = true; b.click(); }
+    if (hit(1) && scr === 'shop') $('nextBtn').click();
+    if (hit(9) && scr === 'pause') $('resumeBtn').click();
+  } else {
+    padScreen = null; setPadFocus(null);
+    if (playing && !paused) {
+      pad.x = lx; pad.y = ly;
+      pad.sprint = down(10);
+      if (!down(0)) padBlockA = false;
+      pad.fire = down(7); pad.jump = down(0) && !padBlockA;
+      const sens = 2.0 * dt * camera.fov / 75;
+      P.yaw -= rx * sens * Math.abs(rx) * 1.4 + rx * sens * 0.4;
+      P.pitch = clamp(P.pitch - (ry * sens * Math.abs(ry) * 1.1 + ry * sens * 0.3), -1.5, 1.5);
+      if (down(6) && scopeLvl() > 0) { scoped = true; padScoped = true; }
+      else if (padScoped) { scoped = false; padScoped = false; }
+      if (hit(2)) startReload();
+      if (hit(3) || hit(5)) cycleWeapon(1);
+      if (hit(4)) swapMode();
+      if (hit(9)) pauseGame();
+    }
+  }
+  padPrev = gp.buttons.map((b, i) => down(i));
+}
+addEventListener('gamepadconnected', () => { if (!playing) pop('Controller connected!'); });
+
 const clock = new THREE.Clock();
 camera.position.set(0, 6, 22); camera.rotation.set(-0.2, 0, 0);
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
+  pollPad(dt);
   if (playing && !paused) {
     time += dt;
     updatePlayer(dt);
