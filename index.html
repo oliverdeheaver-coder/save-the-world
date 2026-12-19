@@ -35,6 +35,19 @@ h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;letter-spacin
 #hpfill{height:100%;width:100%;background:linear-gradient(#5dff8b,#18c255);transition:width .15s}
 #ammo{right:16px;bottom:16px;text-align:right}
 body.touch #ammo{left:16px;right:auto;bottom:86px;text-align:left;padding:4px 12px}body.touch #ammo .big{font-size:26px}
+#ultraFx{position:absolute;inset:0;background:radial-gradient(transparent 45%,rgba(255,190,0,.55));opacity:0;transition:opacity .3s;animation:upulse .45s infinite alternate}
+@keyframes upulse{to{filter:brightness(1.35)}}
+#nums{position:absolute;inset:0;overflow:hidden}
+.num{position:absolute;left:0;top:0;font:400 22px 'Lilita One',Impact,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6);will-change:transform}
+.num.crit{color:#ff3b3b;font-size:30px}
+#buffs{left:16px;top:12px;display:none;min-width:130px;font-weight:900}
+#buffs .cmb{font:400 26px 'Lilita One',Impact,sans-serif;color:#ffd23f;position:relative;padding-bottom:6px}
+#buffs .cmb i{position:absolute;left:0;bottom:0;height:4px;border-radius:2px;background:#ffd23f}
+#ultraWrap{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);width:min(250px,42vw);text-align:center;font:400 15px 'Lilita One',Impact,sans-serif;text-shadow:0 2px 0 #000}
+#ultraBar{height:10px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;margin-top:2px}
+#ultraFill{height:100%;width:0;background:linear-gradient(90deg,#ff8c1a,#ffd23f);transition:width .1s}
+#ultraWrap.ready{color:#ffd23f;animation:upulse .4s infinite alternate}
+#ultraWrap.ready #ultraFill{background:linear-gradient(90deg,#ffd23f,#fff,#ffd23f)}
 #slots{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:46vw}
 #slots span{background:rgba(0,0,0,.45);border-radius:8px;padding:3px 9px;font-size:13px;color:#cfd8e3}
 #slots span.on{background:#ffd23f;color:#14213d}
@@ -54,7 +67,11 @@ body.touch #ammo{left:16px;right:auto;bottom:86px;text-align:left;padding:4px 12
 #hurt{position:absolute;inset:0;background:radial-gradient(transparent 45%,rgba(255,0,0,.75));opacity:0;transition:opacity .35s}
 </style>
 <div id="hud">
+  <div id="ultraFx"></div>
   <div id="hurt"></div>
+  <div id="nums"></div>
+  <div class="panel" id="buffs"></div>
+  <div id="ultraWrap"><div id="ultraTxt">ULTRA 0%</div><div id="ultraBar"><div id="ultraFill"></div></div></div>
   <div id="scope"><i class="h"></i><i class="v"></i><b></b></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="hit"><i></i><i></i><i></i><i></i></div>
@@ -90,10 +107,10 @@ body.touch #ammo{left:16px;right:auto;bottom:86px;text-align:left;padding:4px 12
     <button class="btn" id="playBtn">PLAY</button>
     <div class="keys" id="keysPC">
       <b>WASD</b><span>Move</span><b>Mouse</b><span>Aim</span><b>Click</b><span>Shoot (hold for auto)</span>
-      <b>Space</b><span>Jump</span><b>Shift</b><span>Sprint</span><b>C / Ctrl</b><span>Slide (while running)</span><b>R</b><span>Reload</span><b>Right-click</b><span>Scope (once you buy it)</span><b>Q</b><span>Swap laser / special bullets</span><b>1-5 / Wheel</b><span>Change weapon</span><b>Esc</b><span>Pause</span>
+      <b>Space</b><span>Jump</span><b>Shift</b><span>Sprint</span><b>C / Ctrl</b><span>Slide (while running)</span><b>R</b><span>Reload</span><b>Right-click</b><span>Scope (once you buy it)</span><b>Q</b><span>Swap laser / special bullets</span><b>1-5 / Wheel</b><span>Change weapon</span><b>E</b><span>ULTRA mode (when the bar is full)</span><b>Esc</b><span>Pause</span>
     </div>
-    <p style="font-size:14px;color:#5b6b82">Headshots do double damage. Every third wave a giant boss bot turns up. Earn coins for every kill and spend them at the upgrade shop after each wave. On a phone: left thumb moves, right thumb aims.</p>
-    <p style="font-size:14px;color:#5b6b82"><b>Controller:</b> left stick move (click it to sprint), right stick aim, RT shoot, LT scope, A jump, B slide, X reload, Y or RB change weapon, LB laser/special, Start pause. In menus use the D-pad and A.</p>
+    <p style="font-size:14px;color:#5b6b82">Headshots do double damage. Every third wave a giant boss bot turns up. Robots burst into pieces and drop power-ups. Chain kills for combos and fill the ULTRA bar. Earn coins for every kill and spend them at the upgrade shop after each wave. On a phone: left thumb moves, right thumb aims.</p>
+    <p style="font-size:14px;color:#5b6b82"><b>Controller:</b> left stick move (click it to sprint), right stick aim, RT shoot, LT scope, A jump, B slide, X reload, Y change weapon, RB ULTRA, LB laser/special, Start pause. In menus use the D-pad and A.</p>
   </div>
 </div>
 <div class="screen" id="pause" style="display:none">
@@ -141,6 +158,7 @@ body.touch #ammo{left:16px;right:auto;bottom:86px;text-align:left;padding:4px 12
 #jumpB{right:128px;bottom:40px;width:66px;height:66px;background:rgba(29,140,248,.7)}
 #sprintB{right:204px;bottom:116px;width:66px;height:66px;background:rgba(24,194,85,.6);font-size:14px}
 #sprintB.on{background:rgba(24,194,85,1);box-shadow:0 0 0 3px #fff}
+#ultraB{left:16px;bottom:160px;width:110px;height:52px;border-radius:14px;background:linear-gradient(#ffe066,#ff8c1a);color:#14213d;font-size:20px;display:none;animation:upulse .4s infinite alternate}
 #slideB{right:204px;bottom:40px;width:66px;height:66px;background:rgba(255,140,26,.7);font-size:15px}
 #gunB{right:24px;bottom:16px;width:80px;height:56px;border-radius:14px;background:rgba(255,210,63,.7);color:#14213d;font-size:16px}
 #swapB{right:24px;bottom:300px;width:66px;height:66px;background:rgba(0,229,255,.55);font-size:15px;display:none}
@@ -158,6 +176,7 @@ body.touch #ammo{left:16px;right:auto;bottom:86px;text-align:left;padding:4px 12
   <button class="tb" id="gunB">GUN ⇄</button>
   <button class="tb" id="sprintB">SPRINT</button>
   <button class="tb" id="slideB">SLIDE</button>
+  <button class="tb" id="ultraB">ULTRA!</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -171,6 +190,9 @@ const R = Math.random;
 // ---------- settings ----------
 const HALF = 50, EYE = 1.7, PR = 0.45, GRAV = 28;
 const GUN = { dmg: 25, head: 2, rate: 0.11, mag: 15, reload: 1.4 };
+let ultra = 0, ultraT = 0, shake = 0, comboN = 0, comboT = 0;
+const ULTRA_TIME = 8;
+const boomLvl = () => ultraT > 0 ? Math.max(UP.boom, 2) : UP.boom;
 const MAXL = 5;
 const ITEMS = [
   { k: 'dmg', g: 'Gun', name: 'Damage', desc: '+20% damage per shot', base: 40 },
@@ -208,6 +230,11 @@ function applyUpgrades() {
   GUN.reload = W.reload * (1 - 0.15 * UP.reload);
   P.maxHp = 100 + 20 * UP.hp;
   P.spd = 1 + 0.08 * UP.speed;
+  const B = P.buffs || {};
+  if (B.rapid > 0) GUN.rate *= 0.5;
+  if (B.dmg > 0) GUN.dmg *= 2;
+  if (B.speed > 0) P.spd *= 1.4;
+  if (ultraT > 0) { GUN.rate *= 0.4; GUN.dmg *= 1.5; }
   P.regen = 8 + 6 * UP.regen; P.regenDelay = 4 - 0.5 * UP.regen;
   P.armor = 1 - 0.08 * UP.armor;
 }
@@ -378,7 +405,7 @@ function sfx(kind) {
     s.start(t); s.stop(t + len + 0.01);
   } else {
     const o = ac.createOscillator();
-    const cfg = { hit: ['square', 900, 900, 0.05, 0.08], head: ['square', 1300, 1300, 0.07, 0.1], kill: ['triangle', 500, 1200, 0.16, 0.18],
+    const cfg = { pop: ['square', 240, 70, 0.14, 0.12], combo: ['triangle', 660, 1320, 0.22, 0.16], power: ['sine', 500, 1500, 0.25, 0.22], boing: ['sine', 180, 760, 0.32, 0.22], hit: ['square', 900, 900, 0.05, 0.08], head: ['square', 1300, 1300, 0.07, 0.1], kill: ['triangle', 500, 1200, 0.16, 0.18],
       hurt: ['sawtooth', 180, 90, 0.18, 0.15], reload: ['square', 300, 500, 0.08, 0.05], laser: ['sawtooth', 1600, 180, 0.14, 0.12], wave: ['triangle', 440, 880, 0.4, 0.15] }[kind];
     o.type = cfg[0]; o.frequency.setValueAtTime(cfg[1], t); o.frequency.exponentialRampToValueAtTime(cfg[2], t + cfg[3]);
     g.gain.setValueAtTime(cfg[4], t); g.gain.exponentialRampToValueAtTime(0.001, t + cfg[3]);
@@ -462,6 +489,7 @@ const botMats = {
   body: gm(0x4b5563), limb: gm(0x2f3640), head: gm(0xb8c0cc), gun: gm(0x111111),
   eye: new THREE.MeshBasicMaterial({ color: 0xff2222 })
 };
+const zoomMats = { body: gm(0xff8c1a), limb: gm(0x7a3b00), head: gm(0xffd23f), gun: gm(0x111111), eye: null };
 const bossMats = {
   body: gm(0x8b1a1a), limb: gm(0x2b0a0a), head: gm(0x3a3f4a), gun: gm(0x111111), gold: gm(0xffc928),
   eye: new THREE.MeshBasicMaterial({ color: 0x00e5ff })
@@ -470,8 +498,8 @@ const boxGeo = {};
 function bgeo(w, h, d) { const k = w + ',' + h + ',' + d; return boxGeo[k] || (boxGeo[k] = new THREE.BoxGeometry(w, h, d)); }
 function bpart(w, h, d, m, x, y, z, parent) { const me = new THREE.Mesh(bgeo(w, h, d), m); me.position.set(x, y, z); me.castShadow = true; parent.add(me); return me; }
 
-function makeBot(wave, pos, boss) {
-  const M = boss ? bossMats : botMats, S = boss ? 2.2 : 1;
+function makeBot(wave, pos, boss, zoom) {
+  const M = boss ? bossMats : zoom ? zoomMats : botMats, S = boss ? 2.2 : zoom ? 0.72 : 1;
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const legL = new THREE.Group(), legR = new THREE.Group(), armL = new THREE.Group(), armR = new THREE.Group();
   legL.position.set(-0.22, 0.9, 0); legR.position.set(0.22, 0.9, 0);
@@ -482,27 +510,30 @@ function makeBot(wave, pos, boss) {
   bpart(0.9, 0.9, 0.46, M.body, 0, 1.35, 0, g);
   bpart(0.4, 0.9, 0.4, M.limb, 0, -0.45, 0, armL);
   bpart(0.4, 0.9, 0.4, M.limb, 0, -0.45, 0, armR);
-  bpart(boss ? 0.26 : 0.16, 0.7, boss ? 0.3 : 0.2, M.gun, 0, -1.0, 0, armR);
-  armR.rotation.x = -Math.PI / 2;
+  if (!zoom) { bpart(boss ? 0.26 : 0.16, 0.7, boss ? 0.3 : 0.2, M.gun, 0, -1.0, 0, armR); armR.rotation.x = -Math.PI / 2; }
   const mz = new THREE.Object3D(); mz.position.set(0, -1.4, 0); armR.add(mz);
   const head = bpart(0.62, 0.62, 0.62, M.head, 0, 2.11, 0, g);
-  const eye = bpart(0.5, 0.13, 0.06, M.eye, 0, 2.15, 0.32, g);
+  const eyeMat = zoom ? new THREE.MeshBasicMaterial({ color: 0xff2222 }) : M.eye;
+  const eye = bpart(0.5, 0.13, 0.06, eyeMat, 0, 2.15, 0.32, g);
+  if (zoom) { bpart(0.08, 0.35, 0.08, M.limb, 0, 2.6, 0, g); bpart(0.18, 0.18, 0.18, eyeMat, 0, 2.85, 0, g); }
   head.userData.head = eye.userData.head = true;
   if (boss) {
     const band = bpart(0.68, 0.1, 0.68, M.gold, 0, 2.45, 0, g); band.userData.head = true;
     for (const [x, z] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28], [0, 0.28]]) bpart(0.13, 0.22, 0.13, M.gold, x, 2.6, z, g).userData.head = true;
     bpart(0.95, 0.12, 0.5, M.gold, 0, 1.62, 0, g);
-    g.scale.setScalar(S);
   }
+  if (S !== 1) g.scale.setScalar(S);
   // health bar
   const hb = new THREE.Group();
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), new THREE.MeshBasicMaterial({ color: 0x220000 }));
   const fill = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), new THREE.MeshBasicMaterial({ color: 0x4dff7a }));
   fill.position.z = 0.01; hb.add(bg, fill); scene.add(hb); hb.visible = !boss;
-  const hp = boss ? 500 + wave * 120 : 60 + wave * 12;
+  const hp = boss ? 500 + wave * 120 : zoom ? 30 + wave * 6 : 60 + wave * 12;
   const b = {
     g, legL, legR, armL, mz, hb, fill, hp, max: hp, pos: pos.clone(), dead: false, deadT: 0, boss, S, r: 0.5 * S, burst: 0, burstT: 0,
-    speed: boss ? Math.min(2.6 + wave * 0.1, 4) : Math.min(3.4 + wave * 0.25, 6.2), dmg: boss ? 9 + wave : 5 + wave,
+    zoom, armR, eyeMat,
+    speed: boss ? Math.min(2.6 + wave * 0.1, 4) : zoom ? Math.min(7.5 + wave * 0.2, 10) : Math.min(3.4 + wave * 0.25, 6.2),
+    dmg: boss ? 9 + wave : zoom ? 14 + wave * 2 : 5 + wave,
     rate: boss ? 2 : Math.max(1.5 - wave * 0.07, 0.6),
     fireT: 1 + R() * 1.5, strafe: R() < 0.5 ? 1 : -1, strafeT: 1, avoid: R() < 0.5 ? 1 : -1, walk: R() * 6, lastPos: pos.clone(), stuck: 0
   };
@@ -515,6 +546,145 @@ function removeBot(b) {
   scene.remove(b.g); scene.remove(b.hb);
   b.hb.children.forEach(c => { c.geometry.dispose(); c.material.dispose(); });
   bots = bots.filter(x => x !== b);
+}
+
+// ---------- fun stuff: debris, damage numbers, power-ups, jump pads, ULTRA ----------
+const debris = [];
+function shatter(b) {
+  b.g.updateMatrixWorld(true);
+  b.g.traverse(o => {
+    if (!o.isMesh) return;
+    const m = new THREE.Mesh(o.geometry, o.material.clone());
+    m.material.transparent = true;
+    o.getWorldPosition(m.position); o.getWorldQuaternion(m.quaternion); o.getWorldScale(m.scale);
+    scene.add(m);
+    const ox = m.position.x - b.pos.x, oz = m.position.z - b.pos.z, ol = Math.hypot(ox, oz) || 1, f = 2 + R() * 5;
+    debris.push({ m, v: new THREE.Vector3(ox / ol * f + (R() - 0.5) * 3, 4 + R() * 7, oz / ol * f + (R() - 0.5) * 3),
+      spin: new THREE.Vector3(R() * 10 - 5, R() * 10 - 5, R() * 10 - 5), t: 0, h: 0.15 * b.S });
+  });
+  b.g.visible = false; b.deadT = 5;
+  sfx('pop'); shake = Math.min(1.5, shake + (b.boss ? 1.2 : 0.15));
+}
+function updateDebris(dt) {
+  for (let i = debris.length - 1; i >= 0; i--) {
+    const d = debris[i]; d.t += dt;
+    d.v.y -= 25 * dt; d.m.position.addScaledVector(d.v, dt);
+    d.m.rotation.x += d.spin.x * dt; d.m.rotation.y += d.spin.y * dt; d.m.rotation.z += d.spin.z * dt;
+    if (d.m.position.y < d.h) { d.m.position.y = d.h; d.v.y *= -0.35; d.v.x *= 0.7; d.v.z *= 0.7; d.spin.multiplyScalar(0.7); }
+    if (d.t > 1.8) d.m.material.opacity = Math.max(0, 1 - (d.t - 1.8) / 0.7);
+    if (d.t > 2.5) { scene.remove(d.m); d.m.material.dispose(); debris.splice(i, 1); }
+  }
+}
+function boomFx(pt, r) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true }));
+  m.position.copy(pt); scene.add(m); fx.push({ o: m, t: 0, life: 0.35, boom: r });
+  spark(pt, 0xffe066, 0.6);
+  sfx('boom');
+  const d = Math.hypot(pt.x - P.pos.x, pt.z - P.pos.z);
+  shake = Math.min(1.5, shake + Math.max(0, 1 - d / 18) * 0.8);
+}
+function zoomBoom(b) {
+  boomFx(new THREE.Vector3(b.pos.x, 1, b.pos.z), 3);
+  hurt(b.dmg);
+  killBot(b, false, true);
+}
+// floating damage numbers
+const nums = [], tmpN = new THREE.Vector3();
+function dmgNum(pt, d, crit) {
+  if (nums.length > 40 || d < 1) return;
+  const el = document.createElement('div');
+  el.className = 'num' + (crit ? ' crit' : ''); el.textContent = Math.round(d);
+  $('nums').appendChild(el);
+  nums.push({ el, p: pt.clone().add(new THREE.Vector3((R() - 0.5) * 0.5, 0.3, (R() - 0.5) * 0.5)), t: 0 });
+}
+function updateNums(dt) {
+  for (let i = nums.length - 1; i >= 0; i--) {
+    const n = nums[i]; n.t += dt; n.p.y += dt * 1.6;
+    const v = tmpN.copy(n.p).project(camera);
+    if (n.t > 0.8 || v.z > 1) { n.el.remove(); nums.splice(i, 1); continue; }
+    const sc = 1 + Math.max(0, 0.12 - n.t) * 6;
+    n.el.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-50%) scale(${sc})`;
+    n.el.style.opacity = n.t > 0.5 ? 1 - (n.t - 0.5) / 0.3 : 1;
+  }
+}
+// power-ups
+const PU = {
+  health: { c: 0x18c255, label: '+40 HEALTH' }, rapid: { c: 0xffd23f, label: 'RAPID FIRE!' },
+  dmg: { c: 0xff3b3b, label: 'DOUBLE DAMAGE!' }, speed: { c: 0x1d8cf8, label: 'SPEED BOOST!' }, coins: { c: 0xffc928, label: '+30 COINS' }
+};
+const BUFF_NAMES = { rapid: ['Rapid fire', '#ffd23f'], dmg: ['Double damage', '#ff6b6b'], speed: ['Speed boost', '#5fb8ff'] };
+const pickups = [], puGeo = new THREE.BoxGeometry(0.7, 0.7, 0.7), puCore = new THREE.BoxGeometry(0.32, 0.32, 0.32), coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+function dropPowerup(pos, ang) {
+  const ks = Object.keys(PU), k = ks[Math.floor(R() * ks.length)];
+  const m = new THREE.Mesh(puGeo, new THREE.MeshBasicMaterial({ color: PU[k].c }));
+  m.add(new THREE.Mesh(puCore, coreMat));
+  const off = ang === undefined ? 0 : 1.6;
+  m.position.set(clamp(pos.x + Math.cos(ang || 0) * off, -HALF + 1, HALF - 1), 1, clamp(pos.z + Math.sin(ang || 0) * off, -HALF + 1, HALF - 1));
+  scene.add(m); pickups.push({ m, k, t: 0 });
+}
+function collect(k) {
+  sfx('power'); pop(PU[k].label);
+  if (k === 'health') P.hp = Math.min(P.maxHp, P.hp + 40);
+  else if (k === 'coins') coins += 30;
+  else { P.buffs[k] = 10; applyUpgrades(); }
+  updateHud(); buffsT = 0;
+}
+function updatePickups(dt) {
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i]; p.t += dt;
+    p.m.rotation.y += dt * 3; p.m.rotation.x += dt * 1.3; p.m.position.y = 1 + Math.sin(p.t * 4) * 0.2;
+    p.m.visible = p.t < 12 || Math.floor(p.t * 8) % 2 === 0;
+    const d = Math.hypot(P.pos.x - p.m.position.x, P.pos.z - p.m.position.z);
+    if ((d < 1.6 && P.pos.y < 3) || p.t > 15) {
+      if (p.t <= 15) collect(p.k);
+      scene.remove(p.m); p.m.material.dispose(); pickups.splice(i, 1);
+    }
+  }
+  for (const pd of pads) { pd.kick = Math.max(0, (pd.kick || 0) - dt * 3); pd.ring.scale.setScalar(1 + Math.sin(time * 5) * 0.12 + pd.kick * 0.5); }
+}
+// jump pads
+const pads = [];
+(() => {
+  const padMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff }), ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (let i = 0; i < 16 && pads.length < 5; i++) for (const rad of [20, 27, 14]) {
+    if (pads.length >= 5) break;
+    const a = i / 16 * Math.PI * 2 + 0.35, x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    if (obstacles.some(o => x + 2.2 > o.minX && x - 2.2 < o.maxX && z + 2.2 > o.minZ && z - 2.2 < o.maxZ)) continue;
+    if (pads.some(p => Math.hypot(p.x - x, p.z - z) < 18)) continue;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.25, 24), padMat); base.position.set(x, 0.12, z); scene.add(base);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.09, 6, 24), ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.3, z); scene.add(ring);
+    const up = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.6, 4), ringMat); up.position.set(x, 0.6, z); scene.add(up);
+    pads.push({ x, z, ring, kick: 0 });
+    break;
+  }
+})();
+// ULTRA meter + buffs HUD
+let buffsT = 0, ultraWasReady = false;
+function activateUltra() {
+  if (ultra < 100 || ultraT > 0 || !playing || paused || P.hp <= 0) return;
+  ultra = 0; ultraT = ULTRA_TIME; applyUpgrades(); P.ammo = GUN.mag; P.reloading = false;
+  announce('ULTRA MODE!'); sfx('wave'); sfx('boom'); shake = 1.2;
+  $('ultraFx').style.opacity = 1; buffsT = 0; updateHud();
+}
+function updateBuffs(dt) {
+  let changed = false;
+  for (const k in BUFF_NAMES) if (P.buffs[k] > 0) { P.buffs[k] -= dt; if (P.buffs[k] <= 0) { P.buffs[k] = 0; changed = true; } }
+  if (ultraT > 0) { ultraT -= dt; if (ultraT <= 0) { ultraT = 0; changed = true; $('ultraFx').style.opacity = 0; pop('ULTRA OVER'); } }
+  if (changed) { applyUpgrades(); P.ammo = Math.min(P.ammo, GUN.mag); }
+  comboT = Math.max(0, comboT - dt); if (comboT === 0) comboN = 0;
+  const ready = ultra >= 100 && ultraT <= 0;
+  if (ready && !ultraWasReady) { pop('ULTRA READY!'); sfx('power'); }
+  ultraWasReady = ready;
+  buffsT -= dt; if (buffsT > 0) return; buffsT = 0.1;
+  const lines = [];
+  if (comboN >= 2) lines.push(`<div class="cmb">x${Math.min(comboN, 5)} COMBO<i style="width:${comboT / 3.2 * 100}%"></i></div>`);
+  for (const k in BUFF_NAMES) if (P.buffs[k] > 0) lines.push(`<div style="color:${BUFF_NAMES[k][1]}">${BUFF_NAMES[k][0]} ${Math.ceil(P.buffs[k])}s</div>`);
+  if (ultraT > 0) lines.push(`<div style="color:#ffd23f">ULTRA ${Math.ceil(ultraT)}s</div>`);
+  $('buffs').innerHTML = lines.join(''); $('buffs').style.display = lines.length ? 'block' : 'none';
+  $('ultraFill').style.width = (ultraT > 0 ? ultraT / ULTRA_TIME * 100 : ultra) + '%';
+  $('ultraTxt').textContent = ultraT > 0 ? 'ULTRA MODE!' : ready ? (isTouch ? 'ULTRA READY! Tap ULTRA' : 'ULTRA READY! Press E (RB)') : 'ULTRA ' + Math.floor(ultra) + '%';
+  $('ultraWrap').classList.toggle('ready', ready || ultraT > 0);
+  $('ultraB').style.display = isTouch && ready ? 'flex' : 'none';
 }
 
 // ---------- shop room, metal door & shopkeeper ----------
@@ -606,7 +776,7 @@ function updateBubble(dt) {
 }
 
 // ---------- game state ----------
-const P = { pos: new THREE.Vector3(), vy: 0, yaw: 0, pitch: 0, hp: 100, ground: true, lastHurt: -99, ammo: GUN.mag, reloading: false, reloadT: 0, fireT: 0, speed: 0, eye: 1.7, slideT: 0, slideCd: 0, slideX: 0, slideZ: -1, moveX: 0, moveZ: -1, dustT: 0, sprinting: false, maxHp: 100, spd: 1, regen: 8, regenDelay: 4, armor: 1 };
+const P = { pos: new THREE.Vector3(), vy: 0, yaw: 0, pitch: 0, hp: 100, ground: true, lastHurt: -99, ammo: GUN.mag, reloading: false, reloadT: 0, fireT: 0, speed: 0, buffs: { rapid: 0, dmg: 0, speed: 0 }, eye: 1.7, slideT: 0, slideCd: 0, slideX: 0, slideZ: -1, moveX: 0, moveZ: -1, dustT: 0, sprinting: false, maxHp: 100, spd: 1, regen: 8, regenDelay: 4, armor: 1 };
 resetUpgrades();
 let inShop = false, bossPending = 0, wave = 0, toSpawn = 0, spawnT = 0, between = 0, kills = 0, score = 0, time = 0, recoil = 0, alive = 0;
 let playing = false, paused = false, firing = false, noLock = false;
@@ -616,6 +786,8 @@ const isTouch = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in win
 function resetGame() {
   bots.slice().forEach(removeBot);
   shots.slice().forEach(removeShot); mode = 'laser';
+  pickups.splice(0).forEach(p => scene.remove(p.m)); debris.splice(0).forEach(d => scene.remove(d.m)); nums.splice(0).forEach(n => n.el.remove());
+  comboN = comboT = 0; ultra = ultraT = 0; shake = 0; P.buffs = { rapid: 0, dmg: 0, speed: 0 }; $('ultraFx').style.opacity = 0;
   resetUpgrades();
   Object.assign(P, { slideT: 0, slideCd: 0, eye: EYE, vy: 0, yaw: 0, pitch: 0, hp: P.maxHp, lastHurt: -99, ammo: GUN.mag, reloading: false, fireT: 0 });
   P.pos.set(0, 0, 0);
@@ -657,8 +829,10 @@ function shoot() {
   if (P.reloading || P.fireT > 0 || P.hp <= 0) return;
   if (P.ammo <= 0) { startReload(); return; }
   const W = WEAPONS[cur];
-  P.ammo--; P.fireT = GUN.rate; recoil = 1;
+  if (ultraT <= 0) P.ammo--;
+  P.fireT = GUN.rate; recoil = 1;
   P.pitch = clamp(P.pitch + W.kick * (isScoped() ? 0.35 : 1), -1.5, 1.5);
+  shake = Math.min(1.5, shake + W.kick * 3);
   const laserGun = !W.rocket && UP.laser >= 2 && mode === 'laser';
   const projectile = W.rocket || (!laserGun && hasSpecial());
   sfx(laserGun ? 'laser' : 'shot');
@@ -683,7 +857,7 @@ function shoot() {
         const b = x.object.userData.bot;
         if (b && !seen.has(b)) { seen.add(b); hitBot(struck, b, !!x.object.userData.head, x.point); }
       }
-      if (wall) { spark(wall.point, 0x00e5ff, 0.2); if (UP.boom) explode(wall.point); }
+      if (wall) { spark(wall.point, 0x00e5ff, 0.2); if (boomLvl()) explode(wall.point); }
       tracer(tmpV, end, 0x00e5ff, W.pellets > 1 ? 0.05 : 0.1, 0.15);
     } else {
       const h = hits[0], end = h ? h.point : far;
@@ -695,7 +869,7 @@ function shoot() {
   flash.visible = true; setTimeout(() => flash.visible = false, 40);
   let anyHead = false;
   for (const [b, v] of struck) {
-    b.hp -= v.dmg;
+    b.hp -= v.dmg; dmgNum(v.pt, v.dmg, v.head);
     spark(v.pt, v.head ? 0xff3b3b : 0xffffff, 0.2);
     anyHead = anyHead || v.head;
     if (b.hp <= 0 && !b.dead) killBot(b, v.head);
@@ -704,24 +878,37 @@ function shoot() {
   if (P.ammo === 0) startReload();
   updateHud();
 }
-function killBot(b, head) {
+function killBot(b, head, noReward) {
   b.dead = true; b.hb.visible = false; alive--;
+  shatter(b);
+  if (noReward) { updateHud(); return; }
   kills++;
+  comboN = comboT > 0 ? comboN + 1 : 1; comboT = 3.2;
+  const mult = Math.min(comboN, 5);
+  if (comboN >= 2) {
+    announce(comboN >= 10 ? 'GODLIKE!' : comboN >= 7 ? 'UNSTOPPABLE!' : comboN >= 5 ? 'RAMPAGE!' : comboN >= 4 ? 'MEGA KILL!' : comboN >= 3 ? 'TRIPLE KILL!' : 'DOUBLE KILL!');
+    sfx('combo');
+  }
+  if (ultraT <= 0) ultra = Math.min(100, ultra + (b.boss ? 40 : head ? 16 : 11));
   if (b.boss) {
-    const pts = 1000 + wave * 50; score += pts;
+    const pts = (1000 + wave * 50) * mult; score += pts;
     announce('BOSS DEFEATED!'); pop('+' + pts); sfx('wave');
     P.hp = Math.min(P.maxHp, P.hp + 40);
-    coins += 100 + wave * 10;
+    coins += (100 + wave * 10) * mult;
+    for (let i = 0; i < 3; i++) dropPowerup(b.pos, i * 2.1);
   } else {
-    score += 100 + (head ? 50 : 0) + wave * 10;
-    coins += 10 + wave * 2 + (head ? 5 : 0);
-    pop(head ? 'HEADSHOT! +' + (150 + wave * 10) : '+' + (100 + wave * 10));
+    const pts = (100 + (head ? 50 : 0) + wave * 10) * mult;
+    score += pts;
+    coins += (10 + wave * 2 + (head ? 5 : 0)) * mult;
+    pop((head ? 'HEADSHOT! +' : '+') + pts + (mult > 1 ? '  x' + mult : ''));
+    if (R() < 0.22) dropPowerup(b.pos);
   }
   sfx('kill'); updateHud();
 }
 function hurt(d) {
   if (P.hp <= 0) return;
   P.hp -= d * P.armor; P.lastHurt = time;
+  shake = Math.min(1.5, shake + 0.35);
   $('hurt').style.opacity = 1; setTimeout(() => $('hurt').style.opacity = 0, 120);
   sfx('hurt');
   if (P.hp <= 0) gameOver();
@@ -745,7 +932,8 @@ function spawnBot() {
   const p = list[Math.floor(R() * list.length)].clone();
   p.x += (R() - 0.5) * 2; p.z += (R() - 0.5) * 2;
   const boss = bossPending > 0; if (boss) bossPending--;
-  makeBot(wave, p, boss); toSpawn--; alive++; updateHud();
+  const zoom = !boss && wave >= 2 && R() < 0.3;
+  makeBot(wave, p, boss, zoom); toSpawn--; alive++; updateHud();
 }
 function updateWaves(dt) {
   if (phase !== 'fight') return;
@@ -796,10 +984,13 @@ function updatePlayer(dt) {
   P.pos.x += vx * dt; P.pos.z += vz * dt;
   collide(P.pos, PR, P.pos.y, true);
   P.speed = Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt;
-  if ((keys.Space || keys.jump || pad.jump) && P.ground) { P.vy = 10; P.ground = false; P.slideT = 0; }
+  if ((keys.Space || keys.jump || pad.jump) && P.ground) { P.vy = P.buffs.speed > 0 ? 13 : 10; P.ground = false; P.slideT = 0; }
   P.vy -= GRAV * dt; P.pos.y += P.vy * dt;
   const g = groundAt(P.pos.x, P.pos.z, P.pos.y);
   if (P.pos.y <= g) { P.pos.y = g; P.vy = 0; P.ground = true; } else P.ground = false;
+  for (const pd of pads) if (P.ground && P.pos.y < 0.3 && Math.hypot(P.pos.x - pd.x, P.pos.z - pd.z) < 1.4) {
+    P.vy = 21; P.ground = false; P.slideT = 0; sfx('boing'); shake = Math.min(1.5, shake + 0.2); pd.kick = 1;
+  }
 
   P.fireT -= dt;
   if (P.reloading) { P.reloadT -= dt; if (P.reloadT <= 0) { P.reloading = false; P.ammo = GUN.mag; updateHud(); } }
@@ -808,6 +999,10 @@ function updatePlayer(dt) {
 
   P.eye += ((P.slideT > 0 ? 0.95 : EYE) - P.eye) * Math.min(1, dt * 14);
   camera.position.set(P.pos.x, P.pos.y + P.eye, P.pos.z);
+  if (shake > 0) {
+    camera.position.x += (R() - 0.5) * shake * 0.25; camera.position.y += (R() - 0.5) * shake * 0.25; camera.position.z += (R() - 0.5) * shake * 0.25;
+    shake = Math.max(0, shake - dt * 3);
+  }
   camera.rotation.set(P.pitch, P.yaw, P.slideT > 0 ? 0.07 : 0);
   // gun bob + recoil
   recoil = Math.max(0, recoil - dt * 10);
@@ -831,6 +1026,7 @@ function trySlide() {
 // ---------- update: bots ----------
 const eyeP = new THREE.Vector3(), headP = new THREE.Vector3();
 function updateBots(dt) {
+  if (ultraT > 0) dt *= 0.4;
   eyeP.set(P.pos.x, P.pos.y + EYE - 0.2, P.pos.z);
   for (const b of bots.slice()) {
     if (b.dead) {
@@ -848,6 +1044,7 @@ function updateBots(dt) {
     let mx = 0, mz = 0, sp = b.speed;
     b.strafeT -= dt; if (b.strafeT <= 0) { b.strafe = -b.strafe; b.strafeT = 1 + R() * 1.5; }
     if (P.hp <= 0) { mx = 0; mz = 0; }
+    else if (b.zoom) { mx = ux; mz = uz; }
     else if (los && dist < (b.boss ? 18 : 14)) { mx = -uz * b.strafe; mz = ux * b.strafe; sp *= 0.6; if (dist < 4 + 2 * b.S) { mx -= ux; mz -= uz; } }
     else { mx = ux; mz = uz; }
     // steer around obstacles
@@ -883,10 +1080,16 @@ function updateBots(dt) {
     b.walk += moved * dt * 2.2;
     const sw = Math.sin(b.walk) * Math.min(moved / 3, 1) * 0.7;
     b.legL.rotation.x = sw; b.legR.rotation.x = -sw; b.armL.rotation.x = -sw;
-    b.hb.position.set(b.pos.x, 2.75, b.pos.z); b.hb.quaternion.copy(camera.quaternion);
+    b.hb.position.set(b.pos.x, 2.75 * b.S + (b.zoom ? 0.5 : 0), b.pos.z); b.hb.quaternion.copy(camera.quaternion);
     const k = Math.max(0, b.hp / b.max);
     b.fill.scale.x = Math.max(k, 0.001); b.fill.position.x = -(1 - k) * 0.55;
     b.fill.material.color.setHex(k > 0.5 ? 0x4dff7a : k > 0.25 ? 0xffd23f : 0xff3b3b);
+    if (b.zoom) {
+      b.armR.rotation.x = sw;
+      b.eyeMat.color.setHex(Math.floor(time * (dist < 8 ? 16 : 5)) % 2 ? 0xff2222 : 0xffffff);
+      if (dist < 1.5 + b.r && P.hp > 0) zoomBoom(b);
+      continue;
+    }
     // shoot
     b.fireT -= dt; b.burstT -= dt;
     if (los && dist < 42 && b.fireT <= 0) {
@@ -945,7 +1148,7 @@ let mode = 'laser';
 const shots = [];
 const shotGeo = new THREE.SphereGeometry(0.14, 10, 8);
 const shotRay = new THREE.Raycaster();
-const hasSpecial = () => UP.seek > 0 || UP.bounce > 0 || UP.boom > 0;
+const hasSpecial = () => UP.seek > 0 || UP.bounce > 0 || boomLvl() > 0;
 const canSwap = () => UP.laser >= 2 && hasSpecial();
 function swapMode() {
   if (!canSwap()) return;
@@ -959,34 +1162,32 @@ function ammoName() {
 function ammoName2() {
   if (WEAPONS[cur].rocket) return [UP.seek && 'Seeker', UP.bounce && 'Bouncy'].filter(Boolean).join(' + ');
   if (UP.laser >= 2 && (mode === 'laser' || !hasSpecial())) return canSwap() ? 'Laser gun (Q to swap)' : 'Laser gun';
-  const parts = [UP.seek && 'Seeker', UP.bounce && 'Bouncy', UP.boom && 'Exploding'].filter(Boolean);
+  const parts = [UP.seek && 'Seeker', UP.bounce && 'Bouncy', boomLvl() && 'Exploding'].filter(Boolean);
   if (!parts.length) return '';
   return parts.join(' + ') + (canSwap() ? ' (Q to swap)' : '');
 }
 function spawnShot(from, dir, rocket) {
-  const color = rocket ? 0xff3b3b : UP.boom ? 0xff5a1a : UP.seek ? 0xffd23f : 0x5dff8b;
+  const color = rocket ? 0xff3b3b : boomLvl() ? 0xff5a1a : UP.seek ? 0xffd23f : 0x5dff8b;
   const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ color }));
   if (rocket) m.scale.set(1.6, 1.6, 1.6);
   m.position.copy(from); scene.add(m);
   shots.push({ m, pos: from.clone(), vel: dir.clone().multiplyScalar(rocket ? 42 : 75), life: rocket ? 3.5 : 2.5, bounces: UP.bounce, color, trailT: 0,
-    rocket: !!rocket, dmg: GUN.dmg, boom: rocket || UP.boom > 0 });
+    rocket: !!rocket, dmg: GUN.dmg, boom: rocket || boomLvl() > 0 });
 }
 function removeShot(s) {
   scene.remove(s.m); s.m.material.dispose();
   const i = shots.indexOf(s); if (i >= 0) shots.splice(i, 1);
 }
 function explode(pt, skip, rocket, dmg = GUN.dmg) {
-  const r = rocket ? 4.5 + UP.boom : 2.5 + UP.boom * 1.2, power = rocket ? dmg : dmg * (0.4 + UP.boom * 0.2);
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true }));
-  m.position.copy(pt); scene.add(m); fx.push({ o: m, t: 0, life: 0.35, boom: r });
-  spark(pt, 0xffe066, 0.6);
-  sfx('boom');
+  const r = rocket ? 4.5 + boomLvl() : 2.5 + boomLvl() * 1.2, power = rocket ? dmg : dmg * (0.4 + boomLvl() * 0.2);
+  boomFx(pt, r);
   let hitAny = false;
   for (const b of bots) {
     if (b.dead || b === skip) continue;
     const d = Math.hypot(b.pos.x - pt.x, 1.2 * b.S - pt.y, b.pos.z - pt.z) - b.r;
     if (d > r) continue;
-    b.hp -= power * (1 - Math.max(0, d) / r * 0.5); hitAny = true;
+    const dealt = power * (1 - Math.max(0, d) / r * 0.5);
+    b.hp -= dealt; hitAny = true; dmgNum(new THREE.Vector3(b.pos.x, 2.3 * b.S, b.pos.z), dealt, false);
     if (b.hp <= 0) killBot(b, false);
   }
   if (hitAny) hitmark(false);
@@ -1022,7 +1223,7 @@ function updateShots(dt) {
       const b = h.object.userData.bot;
       if (b) {
         const head = !!h.object.userData.head;
-        b.hp -= s.dmg * (head ? GUN.head : 1);
+        b.hp -= s.dmg * (head ? GUN.head : 1); dmgNum(h.point, s.dmg * (head ? GUN.head : 1), head);
         spark(h.point, head ? 0xff3b3b : 0xffffff, 0.2);
         hitmark(head); sfx(head ? 'head' : 'hit');
         if (b.hp <= 0) killBot(b, head);
@@ -1168,6 +1369,7 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyR' && playing) startReload();
+  if (e.code === 'KeyE' && playing) activateUltra();
   if ((e.code === 'KeyC' || e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat) { trySlide(); e.preventDefault(); }
   if (e.code === 'KeyQ' && playing && !paused) swapMode();
   if (playing && !paused && /^Digit[1-5]$/.test(e.code)) { const k = WKEYS[+e.code.slice(5) - 1]; if (k) equip(k); }
@@ -1248,6 +1450,7 @@ holdBtn('gunB', () => cycleWeapon(1));
 let touchSprint = false;
 holdBtn('sprintB', () => { touchSprint = !touchSprint; });
 holdBtn('slideB', () => { touchSprint = true; trySlide(); });
+holdBtn('ultraB', () => activateUltra());
 holdBtn('scopeB', () => { scoped = !scoped && scopeLvl() > 0; $('scopeB').classList.toggle('on', scoped); });
 
 // ---------- loop ----------
@@ -1307,7 +1510,8 @@ function pollPad(dt) {
       if (down(6) && scopeLvl() > 0) { scoped = true; padScoped = true; }
       else if (padScoped) { scoped = false; padScoped = false; }
       if (hit(2)) startReload();
-      if (hit(3) || hit(5)) cycleWeapon(1);
+      if (hit(3)) cycleWeapon(1);
+      if (hit(5)) activateUltra();
       if (hit(4)) swapMode();
       if (hit(9)) pauseGame();
     }
@@ -1330,6 +1534,9 @@ function loop() {
     updateBots(dt);
     updateWaves(dt);
     updateShopRoom(dt);
+    updatePickups(dt);
+    updateDebris(dt);
+    updateBuffs(dt);
   } else if (!playing && $('menu').style.display !== 'none') {
     const a = performance.now() / 6000;
     camera.position.set(Math.sin(a) * 30, 14, Math.cos(a) * 30);
@@ -1339,6 +1546,7 @@ function loop() {
   }
   updateFx(dt);
   updateBubble(dt);
+  updateNums(dt);
   if (annT > 0) { annT -= dt; if (annT <= 0) $('announce').style.opacity = 0; }
   if (popT > 0) { popT -= dt; if (popT <= 0) $('pop').style.opacity = 0; }
   if (hitT > 0) { hitT -= dt; if (hitT <= 0) $('hit').style.opacity = 0; }
