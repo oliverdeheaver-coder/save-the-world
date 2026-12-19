@@ -107,7 +107,7 @@ body.touch #ammo{left:16px;right:auto;bottom:86px;text-align:left;padding:4px 12
     <button class="btn" id="playBtn">PLAY</button>
     <div class="keys" id="keysPC">
       <b>WASD</b><span>Move</span><b>Mouse</b><span>Aim</span><b>Click</b><span>Shoot (hold for auto)</span>
-      <b>Space</b><span>Jump</span><b>Shift</b><span>Sprint</span><b>C / Ctrl</b><span>Slide (while running)</span><b>R</b><span>Reload</span><b>Right-click</b><span>Scope (once you buy it)</span><b>Q</b><span>Swap laser / special bullets</span><b>1-5 / Wheel</b><span>Change weapon</span><b>E</b><span>ULTRA mode (when the bar is full)</span><b>Esc</b><span>Pause</span>
+      <b>Space</b><span>Jump</span><b>Shift</b><span>Sprint</span><b>C / Ctrl</b><span>Slide</span><b>R</b><span>Reload</span><b>Right-click</b><span>Scope (once you buy it)</span><b>Q</b><span>Swap laser / special bullets</span><b>1-5 / Wheel</b><span>Change weapon</span><b>E</b><span>ULTRA mode (when the bar is full)</span><b>Esc</b><span>Pause</span>
     </div>
     <p style="font-size:14px;color:#5b6b82">Headshots do double damage. Every third wave a giant boss bot turns up. Robots burst into pieces and drop power-ups. Chain kills for combos and fill the ULTRA bar. Earn coins for every kill and spend them at the upgrade shop after each wave. On a phone: left thumb moves, right thumb aims.</p>
     <p style="font-size:14px;color:#5b6b82"><b>Controller:</b> left stick move (click it to sprint), right stick aim, RT shoot, LT scope, A jump, B slide, X reload, Y change weapon, RB ULTRA, LB laser/special, Start pause. In menus use the D-pad and A.</p>
@@ -1017,8 +1017,9 @@ function updatePlayer(dt) {
 let sprintShown = false;
 const SLIDE_TIME = 0.8;
 function trySlide() {
-  if (!playing || paused || !P.ground || P.slideT > 0 || P.slideCd > 0 || P.speed < 2) return;
-  P.slideX = P.moveX; P.slideZ = P.moveZ;
+  if (!playing || paused || !P.ground || P.slideT > 0 || P.slideCd > 0) return;
+  if (P.speed < 2) { P.slideX = -Math.sin(P.yaw); P.slideZ = -Math.cos(P.yaw); }   // standing still: slide the way you're looking
+  else { P.slideX = P.moveX; P.slideZ = P.moveZ; }
   P.slideT = SLIDE_TIME; P.slideCd = SLIDE_TIME + 0.35; P.dustT = 0;
   sfx('slide');
 }
