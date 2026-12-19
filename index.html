@@ -34,7 +34,7 @@ h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;letter-spacin
 #hpbar{height:16px;border-radius:8px;background:#3a0d0d;overflow:hidden;margin-top:4px}
 #hpfill{height:100%;width:100%;background:linear-gradient(#5dff8b,#18c255);transition:width .15s}
 #ammo{right:16px;bottom:16px;text-align:right}
-body.touch #ammo{bottom:84px}
+body.touch #ammo{left:16px;right:auto;bottom:86px;text-align:left;padding:4px 12px}body.touch #ammo .big{font-size:26px}
 #slots{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:46vw}
 #slots span{background:rgba(0,0,0,.45);border-radius:8px;padding:3px 9px;font-size:13px;color:#cfd8e3}
 #slots span.on{background:#ffd23f;color:#14213d}
@@ -90,10 +90,10 @@ body.touch #ammo{bottom:84px}
     <button class="btn" id="playBtn">PLAY</button>
     <div class="keys" id="keysPC">
       <b>WASD</b><span>Move</span><b>Mouse</b><span>Aim</span><b>Click</b><span>Shoot (hold for auto)</span>
-      <b>Space</b><span>Jump</span><b>Shift</b><span>Sprint</span><b>R</b><span>Reload</span><b>Right-click</b><span>Scope (once you buy it)</span><b>Q</b><span>Swap laser / special bullets</span><b>1-5 / Wheel</b><span>Change weapon</span><b>Esc</b><span>Pause</span>
+      <b>Space</b><span>Jump</span><b>Shift</b><span>Sprint</span><b>C / Ctrl</b><span>Slide (while running)</span><b>R</b><span>Reload</span><b>Right-click</b><span>Scope (once you buy it)</span><b>Q</b><span>Swap laser / special bullets</span><b>1-5 / Wheel</b><span>Change weapon</span><b>Esc</b><span>Pause</span>
     </div>
     <p style="font-size:14px;color:#5b6b82">Headshots do double damage. Every third wave a giant boss bot turns up. Earn coins for every kill and spend them at the upgrade shop after each wave. On a phone: left thumb moves, right thumb aims.</p>
-    <p style="font-size:14px;color:#5b6b82"><b>Controller:</b> left stick move (click to sprint), right stick aim, RT shoot, LT scope, A jump, X reload, Y or RB change weapon, LB laser/special, Start pause. In menus use the D-pad and A.</p>
+    <p style="font-size:14px;color:#5b6b82"><b>Controller:</b> left stick move (click it to sprint), right stick aim, RT shoot, LT scope, A jump, B slide, X reload, Y or RB change weapon, LB laser/special, Start pause. In menus use the D-pad and A.</p>
   </div>
 </div>
 <div class="screen" id="pause" style="display:none">
@@ -139,6 +139,9 @@ body.touch #ammo{bottom:84px}
 .tb{position:absolute;border-radius:50%;border:0;color:#fff;font:400 18px "Lilita One",Impact,sans-serif;display:flex;align-items:center;justify-content:center}
 #fireB{right:24px;bottom:110px;width:92px;height:92px;background:rgba(255,59,59,.75)}
 #jumpB{right:128px;bottom:40px;width:66px;height:66px;background:rgba(29,140,248,.7)}
+#sprintB{right:204px;bottom:116px;width:66px;height:66px;background:rgba(24,194,85,.6);font-size:14px}
+#sprintB.on{background:rgba(24,194,85,1);box-shadow:0 0 0 3px #fff}
+#slideB{right:204px;bottom:40px;width:66px;height:66px;background:rgba(255,140,26,.7);font-size:15px}
 #gunB{right:24px;bottom:16px;width:80px;height:56px;border-radius:14px;background:rgba(255,210,63,.7);color:#14213d;font-size:16px}
 #swapB{right:24px;bottom:300px;width:66px;height:66px;background:rgba(0,229,255,.55);font-size:15px;display:none}
 #scopeB{right:24px;bottom:220px;width:66px;height:66px;background:rgba(0,0,0,.55);font-size:15px;display:none}
@@ -153,6 +156,8 @@ body.touch #ammo{bottom:84px}
   <button class="tb" id="scopeB">SCOPE</button>
   <button class="tb" id="swapB">SWAP</button>
   <button class="tb" id="gunB">GUN ⇄</button>
+  <button class="tb" id="sprintB">SPRINT</button>
+  <button class="tb" id="slideB">SLIDE</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -364,12 +369,12 @@ function initAudio() {
 function sfx(kind) {
   if (!ac) return;
   const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
-  if (kind === 'shot' || kind === 'enemy' || kind === 'boom') {
+  if (kind === 'shot' || kind === 'enemy' || kind === 'boom' || kind === 'slide') {
     const s = ac.createBufferSource(); s.buffer = noiseBuf;
-    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'shot' ? 2400 : kind === 'boom' ? 500 : 900;
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'shot' ? 2400 : kind === 'boom' ? 500 : kind === 'slide' ? 1400 : 900;
     s.connect(f); f.connect(g);
-    const len = kind === 'boom' ? 0.29 : 0.14;
-    g.gain.setValueAtTime(kind === 'shot' ? 0.35 : kind === 'boom' ? 0.6 : 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    const len = kind === 'boom' ? 0.29 : kind === 'slide' ? 0.29 : 0.14;
+    g.gain.setValueAtTime(kind === 'shot' ? 0.35 : kind === 'boom' ? 0.6 : kind === 'slide' ? 0.18 : 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
     s.start(t); s.stop(t + len + 0.01);
   } else {
     const o = ac.createOscillator();
@@ -601,7 +606,7 @@ function updateBubble(dt) {
 }
 
 // ---------- game state ----------
-const P = { pos: new THREE.Vector3(), vy: 0, yaw: 0, pitch: 0, hp: 100, ground: true, lastHurt: -99, ammo: GUN.mag, reloading: false, reloadT: 0, fireT: 0, speed: 0, maxHp: 100, spd: 1, regen: 8, regenDelay: 4, armor: 1 };
+const P = { pos: new THREE.Vector3(), vy: 0, yaw: 0, pitch: 0, hp: 100, ground: true, lastHurt: -99, ammo: GUN.mag, reloading: false, reloadT: 0, fireT: 0, speed: 0, eye: 1.7, slideT: 0, slideCd: 0, slideX: 0, slideZ: -1, moveX: 0, moveZ: -1, dustT: 0, sprinting: false, maxHp: 100, spd: 1, regen: 8, regenDelay: 4, armor: 1 };
 resetUpgrades();
 let inShop = false, bossPending = 0, wave = 0, toSpawn = 0, spawnT = 0, between = 0, kills = 0, score = 0, time = 0, recoil = 0, alive = 0;
 let playing = false, paused = false, firing = false, noLock = false;
@@ -612,7 +617,7 @@ function resetGame() {
   bots.slice().forEach(removeBot);
   shots.slice().forEach(removeShot); mode = 'laser';
   resetUpgrades();
-  Object.assign(P, { vy: 0, yaw: 0, pitch: 0, hp: P.maxHp, lastHurt: -99, ammo: GUN.mag, reloading: false, fireT: 0 });
+  Object.assign(P, { slideT: 0, slideCd: 0, eye: EYE, vy: 0, yaw: 0, pitch: 0, hp: P.maxHp, lastHurt: -99, ammo: GUN.mag, reloading: false, fireT: 0 });
   P.pos.set(0, 0, 0);
   wave = 0; toSpawn = 0; bossPending = 0; between = 1.5; inShop = false; phase = 'fight'; doorOpen = doorTarget = 0; door.position.x = 0; sayT = 0; kills = 0; score = 0; alive = 0; spawnT = 0;
   updateHud();
@@ -771,14 +776,27 @@ function updatePlayer(dt) {
   if (keys.KeyA || keys.ArrowLeft) s -= 1;
   f += -joy.y - pad.y; s += joy.x + pad.x;
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
-  const sp = ((keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.95 || pad.sprint) ? 9 : 6) * P.spd;
+  if (len < 0.2) touchSprint = false;
+  P.sprinting = len > 0.2 && (keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.95 || pad.sprint || touchSprint);
+  const sp = (P.sprinting ? 9 : 6) * P.spd;
   const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
-  const vx = (-sy * f + cy * s) * sp, vz = (-cy * f - sy * s) * sp;
+  let vx = (-sy * f + cy * s) * sp, vz = (-cy * f - sy * s) * sp;
+  const mv = Math.hypot(vx, vz);
+  if (mv > 0.1) { P.moveX = vx / mv; P.moveZ = vz / mv; }
+  // slide: a burst of speed low to the ground that slows down
+  P.slideCd = Math.max(0, P.slideCd - dt);
+  if (P.slideT > 0) {
+    P.slideT -= dt;
+    const k = Math.max(0, P.slideT / SLIDE_TIME), v = (7 + 11 * k) * P.spd;
+    vx = P.slideX * v + vx * 0.15; vz = P.slideZ * v + vz * 0.15;
+    P.dustT -= dt;
+    if (P.dustT <= 0) { P.dustT = 0.05; spark(new THREE.Vector3(P.pos.x, P.pos.y + 0.1, P.pos.z), 0xd9c7a7, 0.25); }
+  }
   const ox = P.pos.x, oz = P.pos.z;
   P.pos.x += vx * dt; P.pos.z += vz * dt;
   collide(P.pos, PR, P.pos.y, true);
   P.speed = Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt;
-  if ((keys.Space || keys.jump || pad.jump) && P.ground) { P.vy = 10; P.ground = false; }
+  if ((keys.Space || keys.jump || pad.jump) && P.ground) { P.vy = 10; P.ground = false; P.slideT = 0; }
   P.vy -= GRAV * dt; P.pos.y += P.vy * dt;
   const g = groundAt(P.pos.x, P.pos.z, P.pos.y);
   if (P.pos.y <= g) { P.pos.y = g; P.vy = 0; P.ground = true; } else P.ground = false;
@@ -788,8 +806,9 @@ function updatePlayer(dt) {
   if (firing || pad.fire) shoot();
   if (time - P.lastHurt > P.regenDelay && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + P.regen * dt); updateHud(); }
 
-  camera.position.set(P.pos.x, P.pos.y + EYE, P.pos.z);
-  camera.rotation.set(P.pitch, P.yaw, 0);
+  P.eye += ((P.slideT > 0 ? 0.95 : EYE) - P.eye) * Math.min(1, dt * 14);
+  camera.position.set(P.pos.x, P.pos.y + P.eye, P.pos.z);
+  camera.rotation.set(P.pitch, P.yaw, P.slideT > 0 ? 0.07 : 0);
   // gun bob + recoil
   recoil = Math.max(0, recoil - dt * 10);
   const bob = P.ground ? Math.sin(time * 10) * Math.min(P.speed / 6, 1) * 0.02 : 0;
@@ -797,6 +816,16 @@ function updatePlayer(dt) {
   if (models.spin) models.spin.rotation.z += dt * (firing && cur === 'minigun' ? 30 : 2);
   gun.position.set(0.26, -0.24 + bob + (P.reloading ? -0.12 : 0) - switchT * 0.8, -0.6 + recoil * 0.05);
   gun.rotation.x = recoil * 0.12 + (P.reloading ? -0.5 : 0);
+  gun.rotation.z = P.slideT > 0 ? 0.35 : 0;
+  if (isTouch && sprintShown !== touchSprint) { sprintShown = touchSprint; $('sprintB').classList.toggle('on', touchSprint); }
+}
+let sprintShown = false;
+const SLIDE_TIME = 0.8;
+function trySlide() {
+  if (!playing || paused || !P.ground || P.slideT > 0 || P.slideCd > 0 || P.speed < 2) return;
+  P.slideX = P.moveX; P.slideZ = P.moveZ;
+  P.slideT = SLIDE_TIME; P.slideCd = SLIDE_TIME + 0.35; P.dustT = 0;
+  sfx('slide');
 }
 
 // ---------- update: bots ----------
@@ -879,7 +908,7 @@ function updateBots(dt) {
   }
 }
 function botFire(b, dist) {
-      let chance = 0.6 - dist * 0.009 + wave * 0.02 - (P.speed > 1 ? 0.18 : 0) - (P.ground ? 0 : 0.1);
+      let chance = 0.6 - dist * 0.009 + wave * 0.02 - (P.speed > 1 ? 0.18 : 0) - (P.ground ? 0 : 0.1) - (P.slideT > 0 ? 0.25 : 0);
       chance = clamp(chance, 0.1, 0.8);
       const hit = R() < chance;
       b.mz.getWorldPosition(tmpV);
@@ -1029,7 +1058,7 @@ laserBeam.visible = laserDot.visible = false;
 scene.add(laserBeam, laserDot);
 const sightRay = new THREE.Raycaster(), lA = new THREE.Vector3(), lB = new THREE.Vector3();
 function updateSights(dt) {
-  const tf = scoped && scopeLvl() > 0 ? (scopeLvl() >= 2 ? 18 : 37) : 75;
+  const tf = scoped && scopeLvl() > 0 ? (scopeLvl() >= 2 ? 18 : 37) : P.slideT > 0 ? 84 : P.sprinting ? 79 : 75;
   if (Math.abs(camera.fov - tf) > 0.05) { camera.fov += (tf - camera.fov) * Math.min(1, dt * 14); camera.updateProjectionMatrix(); }
   const sc = camera.fov < 60;
   $('scope').style.display = sc ? 'block' : 'none';
@@ -1074,6 +1103,7 @@ function begin(fresh) {
   lock();
 }
 function hideTouch() {
+  touchSprint = false;
   $('touch').style.display = 'none'; stick.style.display = 'none';
   stickId = lookId = null; joy = { x: 0, y: 0 }; keys.jump = false; firing = false; scoped = false; $('scopeB').classList.remove('on'); laserBeam.visible = laserDot.visible = false;
 }
@@ -1138,6 +1168,7 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyR' && playing) startReload();
+  if ((e.code === 'KeyC' || e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat) { trySlide(); e.preventDefault(); }
   if (e.code === 'KeyQ' && playing && !paused) swapMode();
   if (playing && !paused && /^Digit[1-5]$/.test(e.code)) { const k = WKEYS[+e.code.slice(5) - 1]; if (k) equip(k); }
   if (e.code === 'Escape' && playing && noLock) pauseGame();
@@ -1214,6 +1245,9 @@ holdBtn('jumpB', () => keys.jump = true, () => keys.jump = false);
 holdBtn('reloadB', () => startReload());
 holdBtn('swapB', () => swapMode());
 holdBtn('gunB', () => cycleWeapon(1));
+let touchSprint = false;
+holdBtn('sprintB', () => { touchSprint = !touchSprint; });
+holdBtn('slideB', () => { touchSprint = true; trySlide(); });
 holdBtn('scopeB', () => { scoped = !scoped && scopeLvl() > 0; $('scopeB').classList.toggle('on', scoped); });
 
 // ---------- loop ----------
@@ -1223,7 +1257,7 @@ addEventListener('resize', () => {
 });
 // ---------- game controller ----------
 const pad = { x: 0, y: 0, fire: false, jump: false, sprint: false };
-let padBlockA = false, padPrev = [], padFocus = null, padScreen = null, padRepeat = 0, padScoped = false;
+let padSprint = false, padBlockA = false, padPrev = [], padFocus = null, padScreen = null, padRepeat = 0, padScoped = false;
 function activeScreen() { return ['menu', 'pause', 'over', 'shop'].find(id => getComputedStyle($(id)).display !== 'none') || null; }
 function padButtons(id) { return [...$(id).querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent !== null); }
 function setPadFocus(b) {
@@ -1261,7 +1295,10 @@ function pollPad(dt) {
     padScreen = null; setPadFocus(null);
     if (playing && !paused) {
       pad.x = lx; pad.y = ly;
-      pad.sprint = down(10);
+      if (hit(10)) padSprint = !padSprint;
+      if (Math.hypot(lx, ly) < 0.3) padSprint = false;
+      pad.sprint = padSprint;
+      if (hit(1)) trySlide();
       if (!down(0)) padBlockA = false;
       pad.fire = down(7); pad.jump = down(0) && !padBlockA;
       const sens = 2.0 * dt * camera.fov / 75;
